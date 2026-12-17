@@ -756,6 +756,7 @@ namespace pugi
 	#endif
 
 		// Search for a node by path consisting of node names and . or .. elements.
+		// The implementation is recursive with the stack depth depending on the number of path segments; the path is assumed to be trusted.
 		xml_node first_element_by_path(const char_t* path, char_t delimiter = '/') const;
 
 		// Recursively traverse subtree with xml_tree_walker
