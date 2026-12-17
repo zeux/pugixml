@@ -10342,6 +10342,8 @@ PUGI_IMPL_NS_BEGIN
 
 			if (lt != xpath_type_node_set && rt != xpath_type_node_set)
 				return comp(lhs->eval_number(c, stack), rhs->eval_number(c, stack));
+			else if ((lt == xpath_type_node_set && rt == xpath_type_boolean) || (lt == xpath_type_boolean && rt == xpath_type_node_set))
+				return comp(lhs->eval_boolean(c, stack), rhs->eval_boolean(c, stack));
 			else if (lt == xpath_type_node_set && rt == xpath_type_node_set)
 			{
 				xpath_allocator_capture cr(stack.result);

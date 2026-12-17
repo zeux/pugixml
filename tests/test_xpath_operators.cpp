@@ -265,6 +265,7 @@ TEST_XML(xpath_operators_equality_node_set_primitive, "<node><c1><v>1</v><v>-1</
 	CHECK_XPATH_BOOLEAN(n, STR("true() = c1/v"), true);
 	CHECK_XPATH_BOOLEAN(n, STR("true() != c1/v"), false);
 	CHECK_XPATH_BOOLEAN(n, STR("false() = c1/v"), false);
+
 }
 
 TEST(xpath_operators_inequality_primitive)
@@ -393,18 +394,40 @@ TEST_XML(xpath_operators_inequality_node_set_primitive, "<node><c1><v>1</v><v>-1
 	CHECK_XPATH_BOOLEAN(n, STR("'0' > c1/v"), true);
 	CHECK_XPATH_BOOLEAN(n, STR("'0' >= c1/v"), true);
 
-	// node set vs boolean
+	// node set vs boolean: node set converts to boolean first (XPath 1.0 3.4)
 	CHECK_XPATH_BOOLEAN(n, STR("c1/v > false()"), true);
 	CHECK_XPATH_BOOLEAN(n, STR("c1/v > true()"), false);
 	CHECK_XPATH_BOOLEAN(n, STR("c1/v >= false()"), true);
-	CHECK_XPATH_BOOLEAN(n, STR("c1/v < false()"), true);
-	CHECK_XPATH_BOOLEAN(n, STR("c1/v <= false()"), true);
+	CHECK_XPATH_BOOLEAN(n, STR("c1/v >= true()"), true);
+	CHECK_XPATH_BOOLEAN(n, STR("c1/v < false()"), false);
+	CHECK_XPATH_BOOLEAN(n, STR("c1/v < true()"), false);
+	CHECK_XPATH_BOOLEAN(n, STR("c1/v <= false()"), false);
+	CHECK_XPATH_BOOLEAN(n, STR("c1/v <= true()"), true);
 
 	CHECK_XPATH_BOOLEAN(n, STR("false() < c1/v"), true);
 	CHECK_XPATH_BOOLEAN(n, STR("true() < c1/v"), false);
 	CHECK_XPATH_BOOLEAN(n, STR("false() <= c1/v"), true);
-	CHECK_XPATH_BOOLEAN(n, STR("false() > c1/v"), true);
-	CHECK_XPATH_BOOLEAN(n, STR("false() >= c1/v"), true);
+	CHECK_XPATH_BOOLEAN(n, STR("true() <= c1/v"), true);
+	CHECK_XPATH_BOOLEAN(n, STR("false() > c1/v"), false);
+	CHECK_XPATH_BOOLEAN(n, STR("false() >= c1/v"), false);
+
+	CHECK_XPATH_BOOLEAN(n, STR("x < true()"), true);
+	CHECK_XPATH_BOOLEAN(n, STR("x <= false()"), true);
+	CHECK_XPATH_BOOLEAN(n, STR("x > false()"), false);
+	CHECK_XPATH_BOOLEAN(n, STR("x >= true()"), false);
+}
+
+TEST_XML(xpath_operators_inequality_attribute_boolean, "<node a='-1' />")
+{
+	xml_node n = doc.child(STR("node"));
+
+	// the attribute shortcut must not compare the attribute value as a number
+	CHECK_XPATH_BOOLEAN(n, STR("@a < false()"), false);
+	CHECK_XPATH_BOOLEAN(n, STR("@a > false()"), true);
+	CHECK_XPATH_BOOLEAN(n, STR("@missing < true()"), true);
+	CHECK_XPATH_BOOLEAN(n, STR("@missing > false()"), false);
+	CHECK_XPATH_BOOLEAN(n, STR("false() > @a"), false);
+	CHECK_XPATH_BOOLEAN(n, STR("true() > @missing"), true);
 }
 
 TEST(xpath_operators_boolean_precedence)
