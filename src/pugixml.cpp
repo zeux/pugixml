@@ -2549,9 +2549,13 @@ PUGI_IMPL_NS_BEGIN
 					for (;;)
 					{
 						if (static_cast<unsigned int>(ch - '0') <= 9)
-							ucsc = 16 * ucsc + (ch - '0');
+						{
+							if (ucsc <= 0x10FFFF) ucsc = 16 * ucsc + (ch - '0');
+						}
 						else if (static_cast<unsigned int>((ch | ' ') - 'a') <= 5)
-							ucsc = 16 * ucsc + ((ch | ' ') - 'a' + 10);
+						{
+							if (ucsc <= 0x10FFFF) ucsc = 16 * ucsc + ((ch | ' ') - 'a' + 10);
+						}
 						else if (ch == ';')
 							break;
 						else // cancel
@@ -2571,7 +2575,9 @@ PUGI_IMPL_NS_BEGIN
 					for (;;)
 					{
 						if (static_cast<unsigned int>(ch - '0') <= 9)
-							ucsc = 10 * ucsc + (ch - '0');
+						{
+							if (ucsc <= 0x10FFFF) ucsc = 10 * ucsc + (ch - '0');
+						}
 						else if (ch == ';')
 							break;
 						else // cancel
@@ -2582,6 +2588,10 @@ PUGI_IMPL_NS_BEGIN
 
 					++stre;
 				}
+
+				// Reject code points outside the Unicode range (and UTF-16 surrogates):
+				// leave the reference as-is instead of wrapping or emitting invalid UTF-8
+				if (ucsc > 0x10FFFF || (ucsc >= 0xD800 && ucsc <= 0xDFFF)) return stre;
 
 			#ifdef PUGIXML_WCHAR_MODE
 				s = reinterpret_cast<char_t*>(wchar_writer::any(reinterpret_cast<wchar_writer::value_type>(s), ucsc));
