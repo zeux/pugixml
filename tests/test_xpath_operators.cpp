@@ -397,14 +397,28 @@ TEST_XML(xpath_operators_inequality_node_set_primitive, "<node><c1><v>1</v><v>-1
 	CHECK_XPATH_BOOLEAN(n, STR("c1/v > false()"), true);
 	CHECK_XPATH_BOOLEAN(n, STR("c1/v > true()"), false);
 	CHECK_XPATH_BOOLEAN(n, STR("c1/v >= false()"), true);
-	CHECK_XPATH_BOOLEAN(n, STR("c1/v < false()"), true);
-	CHECK_XPATH_BOOLEAN(n, STR("c1/v <= false()"), true);
+	CHECK_XPATH_BOOLEAN(n, STR("c1/v < false()"), false);
+	CHECK_XPATH_BOOLEAN(n, STR("c1/v <= false()"), false);
+	CHECK_XPATH_BOOLEAN(n, STR("c1/v < true()"), false);
+	CHECK_XPATH_BOOLEAN(n, STR("c1/v <= true()"), true);
 
 	CHECK_XPATH_BOOLEAN(n, STR("false() < c1/v"), true);
 	CHECK_XPATH_BOOLEAN(n, STR("true() < c1/v"), false);
 	CHECK_XPATH_BOOLEAN(n, STR("false() <= c1/v"), true);
-	CHECK_XPATH_BOOLEAN(n, STR("false() > c1/v"), true);
-	CHECK_XPATH_BOOLEAN(n, STR("false() >= c1/v"), true);
+	CHECK_XPATH_BOOLEAN(n, STR("false() > c1/v"), false);
+	CHECK_XPATH_BOOLEAN(n, STR("false() >= c1/v"), false);
+	CHECK_XPATH_BOOLEAN(n, STR("true() > c1/v"), false);
+	CHECK_XPATH_BOOLEAN(n, STR("true() >= c1/v"), true);
+
+	// empty node set vs boolean
+	CHECK_XPATH_BOOLEAN(n, STR("missing < true()"), true);
+	CHECK_XPATH_BOOLEAN(n, STR("missing <= true()"), true);
+	CHECK_XPATH_BOOLEAN(n, STR("missing > false()"), false);
+	CHECK_XPATH_BOOLEAN(n, STR("missing >= false()"), true);
+	CHECK_XPATH_BOOLEAN(n, STR("true() > missing"), true);
+	CHECK_XPATH_BOOLEAN(n, STR("true() >= missing"), true);
+	CHECK_XPATH_BOOLEAN(n, STR("false() < missing"), false);
+	CHECK_XPATH_BOOLEAN(n, STR("false() <= missing"), true);
 }
 
 TEST(xpath_operators_boolean_precedence)
