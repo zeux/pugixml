@@ -2455,8 +2455,8 @@ PUGI_IMPL_NS_BEGIN
 		}
 		else if (dest && strcpy_insitu_allow(source_length, header, header_mask, dest))
 		{
-			// we can reuse old buffer, so just copy the new data (including zero terminator)
-			memcpy(dest, source, source_length * sizeof(char_t));
+			// The source may point into the reused destination buffer (e.g. when trimming a value).
+			memmove(dest, source, source_length * sizeof(char_t));
 			dest[source_length] = 0;
 
 			return true;

@@ -1234,6 +1234,40 @@ TEST(dom_node_declaration_copy)
 	CHECK_NODE(doc, STR("<?xml?><node/>"));
 }
 
+TEST_XML(dom_string_set_overlapping, "<prefixnode prefixattr='prefixvalue'>prefixtext</prefixnode>")
+{
+	xml_node node = doc.first_child();
+	xml_attribute attr = node.first_attribute();
+	xml_node text = node.first_child();
+
+	// Reuse strings from the parsed document buffer.
+	CHECK(node.set_name(node.name() + 1));
+	CHECK(attr.set_name(attr.name() + 1, 8));
+	CHECK(attr.set_value(attr.value() + 1));
+	CHECK(text.set_value(text.value() + 1, 8));
+	CHECK_NODE(doc, STR("<refixnode refixatt=\"refixvalue\">refixtex</refixnode>"));
+
+	// Reuse dynamically allocated strings as well.
+	CHECK(node.set_name(STR("longer_node_name")));
+	CHECK(attr.set_name(STR("longer_attr_name")));
+	CHECK(attr.set_value(STR("longer_attribute_value")));
+	CHECK(node.text().set(STR("longer_text_value")));
+
+	CHECK(node.set_name(node.name() + 1));
+	CHECK(attr.set_name(attr.name() + 1));
+	CHECK(attr.set_value(attr.value() + 1, 18));
+	CHECK(node.text().set(node.text().get() + 1));
+	CHECK_NODE(doc, STR("<onger_node_name onger_attr_name=\"onger_attribute_va\">onger_text_value</onger_node_name>"));
+
+#ifdef PUGIXML_HAS_STRING_VIEW
+	CHECK(node.set_name(string_view_t(node.name() + 1, 14)));
+	CHECK(attr.set_name(string_view_t(attr.name() + 1, 14)));
+	CHECK(attr.set_value(string_view_t(attr.value() + 1, 17)));
+	CHECK(node.text().set(string_view_t(node.text().get() + 1, 15)));
+	CHECK_NODE(doc, STR("<nger_node_name nger_attr_name=\"nger_attribute_va\">nger_text_value</nger_node_name>"));
+#endif
+}
+
 TEST(dom_string_out_of_memory)
 {
 	const unsigned int length = 65536;
