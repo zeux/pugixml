@@ -37,6 +37,7 @@
 
 #ifdef PUGIXML_CHARCONV_FLOAT
 #	include <charconv>
+#	include <limits>
 #endif
 
 // For placement new
@@ -4699,6 +4700,62 @@ PUGI_IMPL_NS_BEGIN
 		return string_to_integer<unsigned int>(value, 0, UINT_MAX);
 	}
 
+#ifdef PUGIXML_CHARCONV_FLOAT
+	// std::from_chars leaves the output untouched when the value is out of range
+	// (the standard requires that; libstdc++ and libc++ follow it), so decide the
+	// saturation value from the decimal exponent: a value whose leading
+	// significant digit is at 10^0 or above overflowed, anything below underflowed.
+	PUGI_IMPL_FN bool value_overflows(const char_t* value)
+	{
+		long point_position = 0;
+		long first_significant = -1;
+		long digit_index = 0;
+		bool seen_point = false;
+
+		if (*value == '-' || *value == '+') ++value;
+
+		for (; *value && *value != 'e' && *value != 'E'; ++value)
+		{
+			if (*value == '.')
+			{
+				seen_point = true;
+				point_position = digit_index;
+				continue;
+			}
+
+			if (*value < '0' || *value > '9') break;
+
+			if (*value != '0' && first_significant < 0) first_significant = digit_index;
+			++digit_index;
+		}
+
+		if (!seen_point) point_position = digit_index;
+		if (first_significant < 0) return false;
+
+		long exponent = point_position - first_significant - 1;
+
+		if (*value == 'e' || *value == 'E')
+		{
+			bool negative = false;
+			long explicit_exponent = 0;
+
+			++value;
+			if (*value == '+' || *value == '-')
+			{
+				negative = (*value == '-');
+				++value;
+			}
+
+			for (; *value >= '0' && *value <= '9'; ++value)
+				if (explicit_exponent < 100000) explicit_exponent = explicit_exponent * 10 + (*value - '0');
+
+			exponent += negative ? -explicit_exponent : explicit_exponent;
+		}
+
+		return exponent >= 0;
+	}
+#endif
+
 	PUGI_IMPL_FN double get_value_double(const char_t* value)
 	{
 	#ifdef PUGIXML_WCHAR_MODE
@@ -4708,9 +4765,13 @@ PUGI_IMPL_NS_BEGIN
 			value++;
 		if (value[0] == '+' && value[1] != '-')
 			value++;
-		// return code is intentionally ignored to let libc++/MSVC STL correctly handle underflow/overflow
 		double result = 0.0;
-		std::from_chars(value, value + strlen(value), result);
+		std::from_chars_result conversion = std::from_chars(value, value + strlen(value), result);
+		if (conversion.ec == std::errc::result_out_of_range)
+		{
+			bool negative = (value[0] == '-');
+			return value_overflows(value) ? (negative ? -std::numeric_limits<double>::infinity() : std::numeric_limits<double>::infinity()) : 0.0;
+		}
 		return result;
 	#else
 		return strtod(value, NULL);
@@ -4726,9 +4787,13 @@ PUGI_IMPL_NS_BEGIN
 			value++;
 		if (value[0] == '+' && value[1] != '-')
 			value++;
-		// return code is intentionally ignored to let libc++/MSVC STL correctly handle underflow/overflow
 		float result = 0.0f;
-		std::from_chars(value, value + strlen(value), result);
+		std::from_chars_result conversion = std::from_chars(value, value + strlen(value), result);
+		if (conversion.ec == std::errc::result_out_of_range)
+		{
+			bool negative = (value[0] == '-');
+			return value_overflows(value) ? (negative ? -std::numeric_limits<float>::infinity() : std::numeric_limits<float>::infinity()) : 0.0f;
+		}
 		return result;
 	#else
 		return static_cast<float>(strtod(value, NULL));
