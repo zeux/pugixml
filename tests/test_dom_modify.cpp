@@ -2039,6 +2039,33 @@ TEST(dom_fp_roundtrip_min_max_double)
 	CHECK(fp_equal(node.text().as_double(), std::numeric_limits<double>::max()));
 }
 
+TEST(dom_fp_out_of_range)
+{
+	xml_document doc;
+	xml_node node = doc.append_child(STR("node"));
+	xml_attribute attr = node.append_attribute(STR("attr"));
+
+	// out of range values saturate identically with either conversion backend:
+	// overflow to infinity, underflow to zero
+	attr.set_value(STR("1e999"));
+	CHECK(attr.as_double() == std::numeric_limits<double>::infinity());
+
+	attr.set_value(STR("-1e999"));
+	CHECK(attr.as_double() == -std::numeric_limits<double>::infinity());
+
+	attr.set_value(STR("1e-999"));
+	CHECK(attr.as_double() == 0.0);
+
+	attr.set_value(STR("1.5e308"));
+	CHECK(attr.as_float() == std::numeric_limits<float>::infinity());
+
+	attr.set_value(STR("-1.5e308"));
+	CHECK(attr.as_float() == -std::numeric_limits<float>::infinity());
+
+	attr.set_value(STR("1e-999"));
+	CHECK(attr.as_float() == 0.0f);
+}
+
 TEST(dom_fp_double_custom_precision)
 {
 	xml_document doc;
