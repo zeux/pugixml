@@ -393,18 +393,28 @@ TEST_XML(xpath_operators_inequality_node_set_primitive, "<node><c1><v>1</v><v>-1
 	CHECK_XPATH_BOOLEAN(n, STR("'0' > c1/v"), true);
 	CHECK_XPATH_BOOLEAN(n, STR("'0' >= c1/v"), true);
 
-	// node set vs boolean
+	// node set vs boolean - XPath 1.0 3.4: node-set is converted to boolean
+	// first, then the relation is evaluated on the two booleans
 	CHECK_XPATH_BOOLEAN(n, STR("c1/v > false()"), true);
 	CHECK_XPATH_BOOLEAN(n, STR("c1/v > true()"), false);
 	CHECK_XPATH_BOOLEAN(n, STR("c1/v >= false()"), true);
-	CHECK_XPATH_BOOLEAN(n, STR("c1/v < false()"), true);
-	CHECK_XPATH_BOOLEAN(n, STR("c1/v <= false()"), true);
+	CHECK_XPATH_BOOLEAN(n, STR("c1/v < false()"), false);
+	CHECK_XPATH_BOOLEAN(n, STR("c1/v <= false()"), false);
 
 	CHECK_XPATH_BOOLEAN(n, STR("false() < c1/v"), true);
 	CHECK_XPATH_BOOLEAN(n, STR("true() < c1/v"), false);
 	CHECK_XPATH_BOOLEAN(n, STR("false() <= c1/v"), true);
-	CHECK_XPATH_BOOLEAN(n, STR("false() > c1/v"), true);
-	CHECK_XPATH_BOOLEAN(n, STR("false() >= c1/v"), true);
+	CHECK_XPATH_BOOLEAN(n, STR("false() > c1/v"), false);
+	CHECK_XPATH_BOOLEAN(n, STR("false() >= c1/v"), false);
+
+	// node set vs boolean, empty node set converts to false() (issue #740 regression)
+	// a relative name test on `node` yields an empty node set
+	CHECK_XPATH_BOOLEAN(n, STR("missing < true()"), true);   // false < true  -> true
+	CHECK_XPATH_BOOLEAN(n, STR("missing > false()"), false); // false > false -> false
+	CHECK_XPATH_BOOLEAN(n, STR("missing <= true()"), true);  // false <= true -> true
+	CHECK_XPATH_BOOLEAN(n, STR("true() > missing"), true);   // true > false  -> true
+	CHECK_XPATH_BOOLEAN(n, STR("false() < missing"), false); // false < false -> false
+	CHECK_XPATH_BOOLEAN(n, STR("false() >= missing"), true); // false >= false -> true
 }
 
 TEST(xpath_operators_boolean_precedence)

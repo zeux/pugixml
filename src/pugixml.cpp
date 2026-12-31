@@ -10368,6 +10368,9 @@ PUGI_IMPL_NS_BEGIN
 			}
 			else if (lt != xpath_type_node_set && rt == xpath_type_node_set)
 			{
+				if (lt == xpath_type_boolean)
+					return comp(lhs->eval_boolean(c, stack), rhs->eval_boolean(c, stack));
+
 				if (rhs->_type == ast_opt_select_attribute)
 				{
 					xml_attribute attr = c.n.node().attribute(rhs->_data.nodetest);
@@ -10392,6 +10395,9 @@ PUGI_IMPL_NS_BEGIN
 			}
 			else if (lt == xpath_type_node_set && rt != xpath_type_node_set)
 			{
+				if (rt == xpath_type_boolean)
+					return comp(lhs->eval_boolean(c, stack), rhs->eval_boolean(c, stack));
+
 				if (lhs->_type == ast_opt_select_attribute)
 				{
 					xml_attribute attr = c.n.node().attribute(lhs->_data.nodetest);
